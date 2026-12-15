@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Afinador de Contrabaixo, Violão e Guitarra</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root{
+        color-scheme: light dark;
+        --bg:#e9edee;
+        --surface:#ffffff;
+        --surface-2:#dde4e6;
+        --ink:#16202a;
+        --ink-soft:#52616e;
+        --line:#c9d3d8;
+        --accent:#a96f06;
+        --accent-soft:#f6e3bd;
+        --stage:#12181f;
+        --stage-2:#1a222c;
+        --stage-line:#2c3846;
+        --stage-ink:#f2f5f7;
+        --stage-soft:#93a5b5;
+        --amber:#f2b33d;
+        --green:#2fd67c;
+        --red:#ff6b5e;
+        --shadow:0 18px 44px rgba(18,30,42,.16);
+        --radius:20px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0c1116;
+          --surface:#161e27;
+          --surface-2:#1e2936;
+          --ink:#eef3f6;
+          --ink-soft:#9db0bf;
+          --line:#2a3746;
+          --accent:#f2b33d;
+          --accent-soft:#3a2d12;
+          --shadow:0 18px 44px rgba(0,0,0,.45);
+        }
+      }
+      *{box-sizing:border-box}
+      html{-webkit-text-size-adjust:100%}
+      body{
+        margin:0;
+        font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+        background:var(--bg);
+        color:var(--ink);
+        line-height:1.45;
+      }
+      .wrap{max-width:1060px;margin:0 auto;padding:20px 16px 40px}
+      @media(min-width:760px){.wrap{padding:32px 28px 56px}}
+
+      .intro{margin:4px 0 18px}
+      .intro h1{font-size:clamp(1.55rem,4.5vw,2.3rem);line-height:1.12;margin:0 0 6px;font-weight:800;letter-spacing:-.02em}
+      .intro p{margin:0;color:var(--ink-soft);max-width:56ch;font-size:1rem}
+
+      /* Instrument tabs */
+      .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:16px;padding:6px;margin-bottom:14px}
+      .tab{
+        appearance:none;border:0;background:transparent;color:var(--ink-soft);
+        font:inherit;font-weight:700;font-size:.98rem;border-radius:11px;cursor:pointer;
+        padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.15;
+      }
+      .tab small{font-weight:500;font-size:.72rem;opacity:.85}
+      .tab[aria-selected="true"]{background:var(--surface);color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.14)}
+      .tab:focus-visible,.pill:focus-visible,.string-row:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+      .layout{display:grid;gap:14px}
+      @media(min-width:860px){.layout{grid-template-columns:1.08fr .92fr;align-items:start}}
+
+      /* Tuner stage */
+      .stage{
+        background:radial-gradient(120% 140% at 50% 0%, #223041 0%, var(--stage) 58%);
+        color:var(--stage-ink);border-radius:var(--radius);padding:22px 20px 20px;
+        box-shadow:var(--shadow);border:1px solid var(--stage-line);
+        transition:box-shadow .35s ease, border-color .35s ease;
+      }
+      .stage.in-tune{border-color:var(--green);box-shadow:0 0 0 2px rgba(47,214,124,.55),0 18px 44px rgba(0,0,0,.4)}
+      .stage-top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:28px}
+      .target-label{font-size:.86rem;color:var(--stage-soft);font-weight:600}
+      .target-label strong{color:var(--stage-ink)}
+      .mode-badge{
+        font-family:"IBM Plex Mono",monospace;font-size:.72rem;letter-spacing:.04em;
+        border:1px solid var(--stage-line);color:var(--stage-soft);
+        padding:4px 10px;border-radius:999px;white-space:nowrap;
+      }
+      .note-display{text-align:center;padding:6px 0 2px}
+      .note-name{font-size:clamp(4.6rem,17vw,7rem);font-weight:800;line-height:1;letter-spacing:-.03em}
+      .note-name .octave{font-size:.34em;font-weight:600;color:var(--stage-soft);vertical-align:super;letter-spacing:0}
+      .note-sub{color:var(--stage-soft);font-size:1rem;margin-top:2px;min-height:1.45em}
+      .note-sub strong{color:var(--amber);font-weight:700}
+      .freq{font-family:"IBM Plex Mono",monospace;font-size:.95rem;color:var(--stage-soft);margin-top:4px;min-height:1.4em}
+      .freq b{color:var(--stage-ink);font-weight:600}
+
+      /* Gauge */
+      .gauge{margin:18px 4px 4px}
+      .gauge-track{position:relative;height:54px}
+      .gauge-bar{
+        position:absolute;left:0;right:0;top:24px;height:8px;border-radius:99px;
+        background:linear-gradient(90deg,#ff6b5e 0%,#f2b33d 32%,#2fd67c 47%,#2fd67c 53%,#f2b33d 68%,#ff6b5e 100%);
+        opacity:.9;
+      }
+      .gauge-bar::after{content:"";position:absolute;left:50%;top:-7px;width:2px;height:22px;background:#fff;transform:translateX(-50%);border-radius:2px}
+      .tick{position:absolute;top:14px;width:1px;height:12px;background:rgba(255,255,255,.35)}
+      .needle{
+        position:absolute;top:2px;left:50%;width:4px;height:44px;border-radius:4px;
+        background:#fff;transform:translateX(-50%);
+        box-shadow:0 0 0 2px rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.5);
+        transition:left .09s linear, background .2s ease;
+        opacity:0;
+      }
+      .needle::after{content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border:6px solid transparent;border-top:8px solid #fff;border-bottom:0}
+      .needle.live{opacity:1}
+      .needle.good{background:var(--green)}
+      .needle.good::after{border-top-color:var(--green)}
+      .gauge-labels{display:flex;justify-content:space-between;font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--stage-soft);padding:0 1px}
+      .gauge-labels .mid{color:var(--stage-ink)}
+
+      .status{
+        text-align:center;font-size:1.12rem;font-weight:700;margin:12px 0 2px;min-height:1.5em;
+      }
+      .status.flat{color:var(--amber)}
+      .status.sharp{color:var(--red)}
+      .status.good{color:var(--green)}
+      .status-hint{text-align:center;color:var(--stage-soft);font-size:.9rem;min-height:1.4em;margin:0}
+
+      .mic-row{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+      .mic-btn{
+        appearance:none;border:0;cursor:pointer;font:inherit;font-weight:800;font-size:1.05rem;
+        background:var(--amber);color:#231603;border-radius:14px;padding:14px 18px;width:100%;
+        display:flex;align-items:center;justify-content:center;gap:10px;
+      }
+      .mic-btn:active{transform:translateY(1px)}
+      .mic-btn.listening{background:var(--stage-2);color:var(--stage-ink);border:1px solid var(--stage-line)}
+      .dot{width:11px;height:11px;border-radius:50%;background:#231603;flex:none}
+      .listening .dot{background:var(--red);animation:pulse 1.3s ease-in-out infinite}
+      @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
+      @media (prefers-reduced-motion: reduce){.listening .dot{animation:none}.needle{transition:none}}
+      .level{height:6px;border-radius:99px;background:var(--stage-2);overflow:hidden;display:none}
+      .level.on{display:block}
+      .level-fill{height:100%;width:0%;background:var(--green);border-radius:99px;transition:width .08s linear}
+      .mic-note{font-size:.8rem;color:var(--stage-soft);text-align:center;margin:0}
+      .mic-error{
+        display:none;background:rgba(255,107,94,.14);border:1px solid rgba(255,107,94,.5);
+        color:#ffd9d4;border-radius:12px;padding:11px 13px;font-size:.9rem;
+      }
+      .mic-error.on{display:block}
+
+      /* Side panel */
+      .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+      .panel h2{font-size:1.02rem;margin:0 0 4px;font-weight:800;letter-spacing:-.01em}
+      .panel .sub{color:var(--ink-soft);font-size:.88rem;margin:0 0 14px}
+
+      .strings{display:flex;flex-direction:column;gap:2px;margin-bottom:14px}
+      .string-row{
+        appearance:none;border:1px solid transparent;background:transparent;color:var(--ink);
+        font:inherit;cursor:pointer;border-radius:13px;padding:7px 10px;width:100%;
+        display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px;text-align:left;
+      }
+      .string-row:hover{background:var(--surface-2)}
+      .string-row.selected{border-color:var(--accent);background:var(--accent-soft)}
+      .string-row.detected{border-color:var(--green)}
+      .peg{
+        width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+        background:var(--stage);color:#fff;font-weight:800;font-size:1.06rem;flex:none;
+        border:2px solid var(--stage-line);
+      }
+      .string-row.selected .peg{background:var(--amber);color:#231603;border-color:var(--amber)}
+      .string-row.detected .peg{border-color:var(--green);box-shadow:0 0 0 3px rgba(47,214,124,.35)}
+      .string-mid{min-width:0}
+      .string-line{display:block;background:linear-gradient(90deg,var(--ink-soft),var(--line));border-radius:99px;margin-bottom:5px}
+      .string-meta{font-size:.82rem;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .string-meta strong{color:var(--ink);font-weight:700}
+      .string-freq{font-family:"IBM Plex Mono",monospace;font-size:.85rem;color:var(--ink-soft);text-align:right}
+      .string-freq .play{display:block;font-family:"Archivo",sans-serif;font-size:.72rem;font-weight:700;color:var(--accent)}
+
+      .row-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+      .btn{
+        appearance:none;font:inherit;font-weight:700;font-size:.94rem;cursor:pointer;
+        border-radius:12px;padding:11px 12px;border:1px solid var(--line);
+        background:var(--surface);color:var(--ink);
+      }
+      .btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+      .btn:active{transform:translateY(1px)}
+      .btn[disabled]{opacity:.55;cursor:default;transform:none}
+
+      .group-label{font-size:.8rem;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.07em;margin:0 0 8px}
+      .pills{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:18px}
+      .pill{
+        appearance:none;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;
+        border:1px solid var(--line);background:var(--surface);color:var(--ink);
+        border-radius:999px;padding:8px 14px;min-height:2.5rem;
+      }
+      .pill[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+      .calib{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+      .calib p{margin:0;font-size:.9rem}
+      .calib p small{display:block;color:var(--ink-soft)}
+      .calib-ctrl{display:flex;align-items:center;gap:6px}
+      .calib-ctrl button{
+        appearance:none;width:42px;height:42px;border-radius:11px;border:1px solid var(--line);
+        background:var(--surface);color:var(--ink);font-size:1.2rem;font-weight:700;cursor:pointer;font-family:inherit;
+      }
+      .calib-val{font-family:"IBM Plex Mono",monospace;font-weight:600;min-width:74px;text-align:center}
+
+      .tips{margin-top:14px}
+      .tips-grid{display:grid;gap:14px}
+      @media(min-width:760px){.tips-grid{grid-template-columns:repeat(3,1fr)}}
+      .tip{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px}
+      .tip .num{
+        width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);
+        display:flex;align-items:center;justify-content:center;font-weight:800;margin-bottom:9px;
+      }
+      .tip h3{margin:0 0 5px;font-size:.98rem}
+      .tip p{margin:0;color:var(--ink-soft);font-size:.9rem}
+
+      footer{color:var(--ink-soft);font-size:.84rem;text-align:center;margin-top:22px}
+    </style>
+      <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#10131f" />
+    <link rel="icon" href="icons/icon-192.png" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="intro">
+        <h1>Afinador de contrabaixo de 5 cordas, violão e guitarra</h1>
+        <p>Já abre no seu contrabaixo de 5 cordas — Si, Mi, Lá, Ré, Sol. Ative o microfone, toque uma corda solta e ajuste a tarraxa até o ponteiro parar no centro. Sem microfone, toque nas cordas para ouvir o tom de referência e afinar de ouvido.</p>
+      </header>
+
+      <div class="tabs" role="tablist" aria-label="Escolha o instrumento">
+        <button class="tab" role="tab" id="tab-baixo" aria-selected="true" data-inst="baixo">Contrabaixo<small>5 cordas</small></button>
+        <button class="tab" role="tab" id="tab-violao" aria-selected="false" data-inst="violao">Violão<small>6 cordas</small></button>
+        <button class="tab" role="tab" id="tab-guitarra" aria-selected="false" data-inst="guitarra">Guitarra<small>6 cordas</small></button>
+      </div>
+
+      <div class="layout">
+        <section class="stage" id="stage" aria-label="Mostrador do afinador">
+          <div class="stage-top">
+            <span class="target-label" id="targetLabel">Corda alvo: <strong>—</strong></span>
+            <span class="mode-badge" id="modeBadge">AUTOMÁTICO</span>
+          </div>
+
+          <div class="note-display">
+            <div class="note-name" id="noteName">–</div>
+            <div class="note-sub" id="noteSub">Pronto para afinar</div>
+            <div class="freq" id="freqReadout"></div>
+          </div>
+
+          <div class="gauge" aria-hidden="true">
+            <div class="gauge-track" id="gaugeTrack">
+              <div class="gauge-bar"></div>
+              <div class="needle" id="needle"></div>
+            </div>
+            <div class="gauge-labels">
+              <span>−50</span><span>−25</span><span class="mid">0 · afinado</span><span>+25</span><span>+50</span>
+            </div>
+          </div>
+
+          <p class="status" id="statusText" aria-live="polite">Ative o microfone ou toque numa corda</p>
+          <p class="status-hint" id="statusHint">cents = centésimos de semitom</p>
+
+          <div class="mic-row">
+            <button class="mic-btn" id="micBtn" type="button">
+              <span class="dot" aria-hidden="true"></span>
+              <span id="micBtnText">Ativar microfone e afinar</span>
+            </button>
+            <div class="level" id="level"><div class="level-fill" id="levelFill"></div></div>
+            <div class="mic-error" id="micError" role="alert"></div>
+            <p class="mic-note">O som do microfone é analisado só no seu aparelho — nada é gravado nem enviado.</p>
+          </div>
+        </section>
+
+        <section class="panel" aria-label="Cordas e ajustes">
+          <h2 id="stringsTitle">Cordas do contrabaixo</h2>
+          <p class="sub">Toque numa corda para ouvir o tom certo e escolhê-la como alvo. Da mais grossa (em cima) para a mais fina.</p>
+          <div class="strings" id="strings"></div>
+
+          <div class="row-btns">
+            <button class="btn primary" id="playAllBtn" type="button">▶ Ouvir todas as cordas</button>
+            <button class="btn" id="autoBtn" type="button">Modo automático</button>
+          </div>
+
+          <div id="bassCountWrap">
+            <p class="group-label">Quantidade de cordas</p>
+            <div class="pills" id="bassCountPills">
+              <button class="pill" type="button" data-count="5" aria-pressed="true">5 cordas (com Si grave)</button>
+              <button class="pill" type="button" data-count="4" aria-pressed="false">4 cordas</button>
+            </div>
+          </div>
+
+          <p class="group-label">Afinação</p>
+          <div class="pills" id="tuningPills"></div>
+
+          <div class="calib">
+            <p>Calibração<small>Referência do Lá (A4)</small></p>
+            <div class="calib-ctrl">
+              <button type="button" id="a4Down" aria-label="Diminuir a calibração">−</button>
+              <span class="calib-val" id="a4Val">440 Hz</span>
+              <button type="button" id="a4Up" aria-label="Aumentar a calibração">+</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="tips" aria-label="Dicas para afinar">
+        <div class="tips-grid">
+          <article class="tip">
+            <div class="num">1</div>
+            <h3>Toque a corda solta</h3>
+            <p>Uma corda de cada vez, com força moderada e perto da boca do violão ou do captador. Silencie as outras com a mão para a leitura ficar limpa.</p>
+          </article>
+          <article class="tip">
+            <div class="num">2</div>
+            <h3>Grave aperta, agudo afrouxa</h3>
+            <p>Ponteiro à esquerda (som grave, −): aperte a tarraxa aos poucos. À direita (som agudo, +): afrouxe. Chegue sempre subindo até a nota, sem passar dela.</p>
+          </article>
+          <article class="tip">
+            <div class="num">3</div>
+            <h3>Confira duas vezes</h3>
+            <p>Depois de afinar todas, passe de novo da corda mais grossa à mais fina: mexer numa corda altera levemente a tensão das outras, principalmente no violão.</p>
+          </article>
+        </div>
+      </section>
+
+      <footer>Afinação padrão — Contrabaixo de 5 cordas: Si Mi Lá Ré Sol · Violão e guitarra: Mi Lá Ré Sol Si Mi.</footer>
+    </div>
+
+    <script>
+      (function(){
+        "use strict";
+
+        /* ---------- Dados dos instrumentos (notas em MIDI) ---------- */
+        var GUITAR_TUNINGS = [
+          { id:"padrao", label:"Padrão",      notes:[40,45,50,55,59,64] },
+          { id:"dropd",  label:"Drop D",      notes:[38,45,50,55,59,64] },
+          { id:"meiotom",label:"Meio tom ↓",  notes:[39,44,49,54,58,63] },
+          { id:"tom",    label:"Um tom ↓",    notes:[38,43,48,53,57,62] },
+          { id:"dadgad", label:"DADGAD",      notes:[38,45,50,55,57,62] }
+        ];
+        var BASS4_TUNINGS = [
+          { id:"padrao", label:"Padrão",     notes:[28,33,38,43] },
+          { id:"dropd",  label:"Drop D",     notes:[26,33,38,43] },
+          { id:"meiotom",label:"Meio tom ↓", notes:[27,32,37,42] },
+          { id:"tom",    label:"Um tom ↓",   notes:[26,31,36,41] }
+        ];
+        var BASS5_TUNINGS = [
+          { id:"padrao", label:"Padrão",     notes:[23,28,33,38,43] },
+          { id:"meiotom",label:"Meio tom ↓", notes:[22,27,32,37,42] },
+          { id:"tom",    label:"Um tom ↓",   notes:[21,26,31,36,41] }
+        ];
+        var INSTRUMENTS = {
+          violao:   { label:"violão",     title:"Cordas do violão" },
+          guitarra: { label:"guitarra",   title:"Cordas da guitarra" },
+          baixo:    { label:"contrabaixo",title:"Cordas do contrabaixo" }
+        };
+        var NOTE_LETTERS = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+        var NOTE_SOLFEGE = ["Dó","Dó#","Ré","Ré#","Mi","Fá","Fá#","Sol","Sol#","Lá","Lá#","Si"];
+
+        /* ---------- Estado ---------- */
+        var state = {
+          inst: "baixo",
+          bassCount: 5,
+          tuningId: "padrao",
+          a4: 440,
+          mode: "auto",           // "auto" | "manual"
+          selected: 0,            // índice da corda alvo (manual)
+          micOn: false,
+          detected: null,         // {freq, midiFloat, stringIndex, cents}
+          lastHeardAt: 0
+        };
+
+        function currentTunings(){
+          if (state.inst === "baixo") return state.bassCount === 5 ? BASS5_TUNINGS : BASS4_TUNINGS;
+          return GUITAR_TUNINGS;
+        }
+        function currentTuning(){
+          var list = currentTunings();
+          for (var i=0;i<list.length;i++) if (list[i].id === state.tuningId) return list[i];
+          return list[0];
+        }
+        function midiToFreq(midi){ return state.a4 * Math.pow(2, (midi - 69) / 12); }
+        function freqToMidi(freq){ return 69 + 12 * Math.log2(freq / state.a4); }
+        function noteName(midi){
+          var m = Math.round(midi);
+          return { letter: NOTE_LETTERS[((m % 12) + 12) % 12], solfege: NOTE_SOLFEGE[((m % 12) + 12) % 12], octave: Math.floor(m / 12) - 1 };
+        }
+        function stringNumber(index, total){ return total - index; } // 6ª..1ª
+
+        /* ---------- Elementos ---------- */
+        function $(id){ return document.getElementById(id); }
+        var els = {
+          stage: $("stage"), targetLabel: $("targetLabel"), modeBadge: $("modeBadge"),
+          noteName: $("noteName"), noteSub: $("noteSub"), freq: $("freqReadout"),
+          needle: $("needle"), status: $("statusText"), hint: $("statusHint"),
+          micBtn: $("micBtn"), micBtnText: $("micBtnText"), micError: $("micError"),
+          level: $("level"), levelFill: $("levelFill"),
+          strings: $("strings"), stringsTitle: $("stringsTitle"),
+          tuningPills: $("tuningPills"), bassWrap: $("bassCountWrap"),
+          playAll: $("playAllBtn"), autoBtn: $("autoBtn"),
+          a4Val: $("a4Val")
+        };
+
+        /* Ticks da régua */
+        (function addTicks(){
+          var track = $("gaugeTrack");
+          [-50,-40,-30,-20,-10,10,20,30,40,50].forEach(function(c){
+            var t = document.createElement("span");
+            t.className = "tick";
+            t.style.left = ((c + 50)) + "%";
+            track.insertBefore(t, els.needle);
+          });
+        })();
+
+        /* ---------- Áudio: tom de referência ---------- */
+        var audioCtx = null;
+        function ensureAudio(){
+          if (!audioCtx){
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            audioCtx = new AC();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          return audioCtx;
+        }
+
+        function playTone(freq, when, duration){
+          var ctx = ensureAudio();
+          if (!ctx) return;
+          var t0 = when || ctx.currentTime;
+          var dur = duration || 2.4;
+          var master = ctx.createGain();
+          master.gain.setValueAtTime(0, t0);
+          master.gain.linearRampToValueAtTime(0.85, t0 + 0.012);
+          master.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          var filter = ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.setValueAtTime(Math.min(5200, freq * 14), t0);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 3), t0 + dur * 0.7);
+          master.connect(filter); filter.connect(ctx.destination);
+
+          // Harmônicos com decaimento: imita a corda dedilhada, com altura exata.
+          // Notas muito graves ganham reforço no 2º harmônico (caixinhas de som
+          // de celular quase não reproduzem 30–45 Hz).
+          var harmonics = freq < 60
+            ? [0.55, 1.0, 0.55, 0.34, 0.2, 0.12, 0.07]
+            : [1.0, 0.58, 0.34, 0.2, 0.11, 0.06];
+          harmonics.forEach(function(amp, i){
+            var osc = ctx.createOscillator();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq * (i + 1), t0);
+            var g = ctx.createGain();
+            var peak = amp * 0.32;
+            g.gain.setValueAtTime(0, t0);
+            g.gain.linearRampToValueAtTime(peak, t0 + 0.008);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * (1 - i * 0.11));
+            osc.connect(g); g.connect(master);
+            osc.start(t0); osc.stop(t0 + dur + 0.05);
+          });
+
+          // Ataque da palheta/dedo: ruído curto filtrado.
+          var noiseLen = Math.floor(ctx.sampleRate * 0.035);
+          var noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+          var data = noiseBuf.getChannelData(0);
+          for (var n = 0; n < noiseLen; n++) data[n] = (Math.random() * 2 - 1) * (1 - n / noiseLen);
+          var noise = ctx.createBufferSource(); noise.buffer = noiseBuf;
+          var nf = ctx.createBiquadFilter(); nf.type = "bandpass";
+          nf.frequency.value = Math.min(3800, freq * 10); nf.Q.value = 0.8;
+          var ng = ctx.createGain(); ng.gain.value = 0.12;
+          noise.connect(nf); nf.connect(ng); ng.connect(master);
+          noise.start(t0);
+        }
+
+        /* ---------- Renderização das cordas ---------- */
+        function renderStrings(){
+          var tuning = currentTuning();
+          var notes = tuning.notes, total = notes.length;
+          els.stringsTitle.textContent = INSTRUMENTS[state.inst].title;
+          els.strings.innerHTML = "";
+          notes.forEach(function(midi, i){
+            var info = noteName(midi);
+            var freq = midiToFreq(midi);
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "string-row";
+            btn.dataset.index = i;
+            btn.setAttribute("aria-label",
+              "Ouvir e afinar a " + stringNumber(i, total) + "ª corda, " + info.solfege + " " + info.letter + info.octave);
+            var thickness = Math.max(1.5, 5.5 - i * (4 / Math.max(1, total - 1)));
+            btn.innerHTML =
+              '<span class="peg">' + info.letter + '</span>' +
+              '<span class="string-mid">' +
+                '<span class="string-line" style="height:' + thickness.toFixed(1) + 'px"></span>' +
+                '<span class="string-meta"><strong>' + stringNumber(i, total) + 'ª corda</strong> · ' +
+                  info.solfege + ' (' + info.letter + info.octave + ')</span>' +
+              '</span>' +
+              '<span class="string-freq">' + freq.toFixed(1).replace(".", ",") + ' Hz<span class="play">▶ ouvir</span></span>';
+            btn.addEventListener("click", function(){ selectString(i, true); });
+            els.strings.appendChild(btn);
+          });
+          paintStringStates();
+        }
+
+        function paintStringStates(){
+          var rows = els.strings.children;
+          for (var i = 0; i < rows.length; i++){
+            rows[i].classList.toggle("selected", state.mode === "manual" && i === state.selected);
+            rows[i].classList.toggle("detected",
+              !!state.detected && state.detected.stringIndex === i && (Date.now() - state.lastHeardAt) < 1500);
+          }
+        }
+
+        function renderTuningPills(){
+          els.tuningPills.innerHTML = "";
+          currentTunings().forEach(function(t){
+            var b = document.createElement("button");
+            b.type = "button"; b.className = "pill"; b.textContent = t.label;
+            b.setAttribute("aria-pressed", t.id === state.tuningId ? "true" : "false");
+            b.addEventListener("click", function(){
+              state.tuningId = t.id;
+              renderTuningPills(); renderStrings(); updateTargetLabel(); resetDisplay();
+            });
+            els.tuningPills.appendChild(b);
+          });
+        }
+
+        function updateTargetLabel(){
+          var notes = currentTuning().notes;
+          if (state.mode === "manual"){
+            var info = noteName(notes[state.selected]);
+            els.targetLabel.innerHTML = "Corda alvo: <strong>" +
+              stringNumber(state.selected, notes.length) + "ª · " + info.solfege +
+              " (" + info.letter + info.octave + ")</strong>";
+            els.modeBadge.textContent = "MANUAL";
+          } else {
+            els.targetLabel.innerHTML = "Corda alvo: <strong>detecção automática</strong>";
+            els.modeBadge.textContent = "AUTOMÁTICO";
+          }
+        }
+
+        /* ---------- Mostrador ---------- */
+        function resetDisplay(){
+          state.detected = null;
+          els.stage.classList.remove("in-tune");
+          els.needle.classList.remove("live", "good");
+          els.noteName.innerHTML = '<span style="font-size:.42em;opacity:.35;font-weight:600">—</span>';
+          els.noteSub.textContent = state.micOn ? "Toque uma corda solta…" : "Pronto para afinar";
+          els.freq.textContent = "";
+          els.status.textContent = state.micOn ? "Ouvindo… toque uma corda solta" : "Ative o microfone ou toque numa corda";
+          els.status.className = "status";
+          els.hint.textContent = "cents = centésimos de semitom";
+          paintStringStates();
+        }
+
+        function showDetected(det){
+          var notes = currentTuning().notes;
+          var targetMidi = notes[det.stringIndex];
+          var targetInfo = noteName(targetMidi);
+          var heardInfo = noteName(det.midiFloat);
+          var cents = det.cents;
+          var abs = Math.abs(cents);
+
+          els.noteName.innerHTML = targetInfo.letter.replace("#", "<span class='octave'>#</span>") +
+            "<span class='octave'>" + targetInfo.octave + "</span>";
+          els.noteSub.innerHTML = stringNumber(det.stringIndex, notes.length) + "ª corda · <strong>" +
+            targetInfo.solfege + "</strong>" +
+            (heardInfo.letter !== targetInfo.letter ? " · ouvindo " + heardInfo.solfege : "");
+          els.freq.innerHTML = "<b>" + det.freq.toFixed(1).replace(".", ",") + " Hz</b> · alvo " +
+            midiToFreq(targetMidi).toFixed(1).replace(".", ",") + " Hz";
+
+          var clamped = Math.max(-50, Math.min(50, cents));
+          els.needle.style.left = (clamped + 50) + "%";
+          els.needle.classList.add("live");
+          var inTune = abs <= 5;
+          els.needle.classList.toggle("good", inTune);
+          els.stage.classList.toggle("in-tune", inTune);
+
+          var centsText = (cents > 0 ? "+" : "") + Math.round(cents) + " cents";
+          if (inTune){
+            els.status.textContent = "✓ Afinado!";
+            els.status.className = "status good";
+            els.hint.textContent = centsText + " — pode passar para a próxima corda";
+          } else if (cents < 0){
+            els.status.textContent = abs > 50 ? "Muito grave — aperte a tarraxa" : "Grave — aperte a tarraxa ↑";
+            els.status.className = "status flat";
+            els.hint.textContent = centsText + " abaixo da nota";
+          } else {
+            els.status.textContent = abs > 50 ? "Muito agudo — afrouxe a tarraxa" : "Agudo — afrouxe a tarraxa ↓";
+            els.status.className = "status sharp";
+            els.hint.textContent = centsText + " acima da nota";
+          }
+          paintStringStates();
+        }
+
+        /* ---------- Seleção / modos ---------- */
+        function selectString(i, play){
+          state.mode = "manual";
+          state.selected = i;
+          updateTargetLabel(); paintStringStates();
+          var midi = currentTuning().notes[i];
+          var info = noteName(midi);
+          if (!state.detected || Date.now() - state.lastHeardAt > 1500){
+            els.noteName.innerHTML = info.letter.replace("#", "<span class='octave'>#</span>") +
+              "<span class='octave'>" + info.octave + "</span>";
+            els.noteSub.innerHTML = stringNumber(i, currentTuning().notes.length) +
+              "ª corda · <strong>" + info.solfege + "</strong>";
+            els.freq.innerHTML = "alvo <b>" + midiToFreq(midi).toFixed(1).replace(".", ",") + " Hz</b>";
+            els.status.textContent = state.micOn ? "Toque a " + stringNumber(i, currentTuning().notes.length) + "ª corda solta" : "Ouça o tom e ajuste a corda até igualar";
+            els.status.className = "status";
+            els.hint.textContent = "toque de novo na corda para repetir o tom";
+          }
+          if (play) playTone(midiToFreq(midi));
+        }
+
+        els.autoBtn.addEventListener("click", function(){
+          state.mode = "auto";
+          updateTargetLabel(); paintStringStates();
+          if (!state.detected) resetDisplay();
+        });
+
+        var playAllTimer = null;
+        els.playAll.addEventListener("click", function(){
+          var ctx = ensureAudio(); if (!ctx) return;
+          var notes = currentTuning().notes;
+          els.playAll.disabled = true;
+          els.playAll.textContent = "♪ Tocando…";
+          notes.forEach(function(midi, i){
+            playTone(midiToFreq(midi), ctx.currentTime + i * 1.15, 2.2);
+            setTimeout(function(){
+              state.selected = i; paintStringStates();
+              var info = noteName(midi);
+              els.noteName.innerHTML = info.letter + "<span class='octave'>" + info.octave + "</span>";
+              els.noteSub.innerHTML = stringNumber(i, notes.length) + "ª corda · <strong>" + info.solfege + "</strong>";
+              els.freq.innerHTML = "alvo <b>" + midiToFreq(midi).toFixed(1).replace(".", ",") + " Hz</b>";
+            }, i * 1150);
+          });
+          clearTimeout(playAllTimer);
+          playAllTimer = setTimeout(function(){
+            els.playAll.disabled = false;
+            els.playAll.textContent = "▶ Ouvir todas as cordas";
+            paintStringStates();
+          }, notes.length * 1150 + 400);
+        });
+
+        /* ---------- Instrumento / cordas do baixo / calibração ---------- */
+        document.querySelectorAll(".tab").forEach(function(tab){
+          tab.addEventListener("click", function(){
+            document.querySelectorAll(".tab").forEach(function(t){ t.setAttribute("aria-selected", "false"); });
+            tab.setAttribute("aria-selected", "true");
+            state.inst = tab.dataset.inst;
+            if (!currentTunings().some(function(t){ return t.id === state.tuningId; })) state.tuningId = "padrao";
+            state.selected = 0;
+            els.bassWrap.hidden = state.inst !== "baixo";
+            renderTuningPills(); renderStrings(); updateTargetLabel(); resetDisplay();
+          });
+        });
+
+        document.querySelectorAll("#bassCountPills .pill").forEach(function(pill){
+          pill.addEventListener("click", function(){
+            document.querySelectorAll("#bassCountPills .pill").forEach(function(p){ p.setAttribute("aria-pressed", "false"); });
+            pill.setAttribute("aria-pressed", "true");
+            state.bassCount = parseInt(pill.dataset.count, 10);
+            if (!currentTunings().some(function(t){ return t.id === state.tuningId; })) state.tuningId = "padrao";
+            state.selected = 0;
+            renderTuningPills(); renderStrings(); updateTargetLabel(); resetDisplay();
+          });
+        });
+
+        function setA4(v){
+          state.a4 = Math.max(430, Math.min(450, v));
+          els.a4Val.textContent = state.a4 + " Hz";
+          renderStrings();
+        }
+        $("a4Down").addEventListener("click", function(){ setA4(state.a4 - 1); });
+        $("a4Up").addEventListener("click", function(){ setA4(state.a4 + 1); });
+
+        /* ---------- Microfone + detecção de altura ---------- */
+        var micStream = null, analyser = null, micSource = null, detectTimer = null;
+        var timeBuffer = null, freqHistory = [];
+
+        function autoCorrelate(buf, sampleRate){
+          var SIZE = buf.length;
+          var rms = 0;
+          for (var i = 0; i < SIZE; i++) rms += buf[i] * buf[i];
+          rms = Math.sqrt(rms / SIZE);
+          if (rms < 0.008) return { freq: -1, rms: rms };
+
+          var minPeriod = Math.floor(sampleRate / 650);   // até ~650 Hz
+          var maxPeriod = Math.min(SIZE - 2, Math.floor(sampleRate / 26)); // desde ~26 Hz (Si grave do baixo)
+          var windowLen = SIZE - maxPeriod;
+          if (windowLen < 1024) return { freq: -1, rms: rms };
+
+          // Energia acumulada para normalizar a correlação em cada atraso.
+          var prefix = new Float64Array(SIZE + 1);
+          for (var p = 0; p < SIZE; p++) prefix[p + 1] = prefix[p] + buf[p] * buf[p];
+
+          var corr = new Float64Array(maxPeriod + 2);
+          var bestLag = -1, bestCorr = 0;
+          for (var lag = minPeriod; lag <= maxPeriod; lag++){
+            var sum = 0;
+            for (var j = 0; j < windowLen; j++) sum += buf[j] * buf[j + lag];
+            var e1 = prefix[windowLen] - prefix[0];
+            var e2 = prefix[windowLen + lag] - prefix[lag];
+            var c = (e1 > 0 && e2 > 0) ? sum / Math.sqrt(e1 * e2) : 0;
+            corr[lag] = c;
+            if (c > bestCorr){ bestCorr = c; bestLag = lag; }
+          }
+          if (bestLag < 0 || bestCorr < 0.82) return { freq: -1, rms: rms };
+
+          // Prefere o menor período quase tão bom quanto o melhor,
+          // para não cair uma oitava abaixo por causa dos harmônicos.
+          var chosen = bestLag;
+          for (var l = minPeriod + 1; l < bestLag; l++){
+            if (corr[l] >= bestCorr * 0.92 && corr[l] >= corr[l - 1] && corr[l] >= corr[l + 1]){
+              chosen = l; break;
+            }
+          }
+          // Interpolação parabólica para precisão de cents.
+          var shift = 0;
+          if (chosen > minPeriod && chosen < maxPeriod){
+            var a = corr[chosen - 1], b = corr[chosen], cc = corr[chosen + 1];
+            var denom = a - 2 * b + cc;
+            if (denom !== 0) shift = 0.5 * (a - cc) / denom;
+            if (shift > 1) shift = 1; if (shift < -1) shift = -1;
+          }
+          return { freq: sampleRate / (chosen + shift), rms: rms, clarity: bestCorr };
+        }
+
+        function interpret(freq){
+          var notes = currentTuning().notes;
+          if (state.mode === "manual"){
+            var target = notes[state.selected];
+            var cents = 1200 * Math.log2(freq / midiToFreq(target));
+            var folded = cents;
+            while (folded > 600) folded -= 1200;
+            while (folded < -600) folded += 1200;
+            var shownFreq = freq * Math.pow(2, Math.round((folded - cents) / 1200));
+            return { freq: shownFreq, midiFloat: freqToMidi(shownFreq), stringIndex: state.selected, cents: folded };
+          }
+          // Automático: corda mais próxima, testando também oitavas abaixo
+          // (harmônico forte pode fazer a leitura pular uma oitava).
+          var best = null;
+          [1, 0.5, 0.25, 2].forEach(function(mult, mi){
+            var f = freq * mult;
+            var mf = freqToMidi(f);
+            notes.forEach(function(midi, i){
+              var cents = (mf - midi) * 100;
+              var score = Math.abs(cents) + mi * 9; // leve penalidade por corrigir oitava
+              if (!best || score < best.score){
+                best = { freq: f, midiFloat: mf, stringIndex: i, cents: cents, score: score };
+              }
+            });
+          });
+          return best;
+        }
+
+        function detectionStep(){
+          if (!analyser) return;
+          analyser.getFloatTimeDomainData(timeBuffer);
+          var result = autoCorrelate(timeBuffer, audioCtx.sampleRate);
+          els.levelFill.style.width = Math.min(100, result.rms * 320) + "%";
+
+          if (result.freq > 0){
+            freqHistory.push(Math.log2(result.freq));
+            if (freqHistory.length > 5) freqHistory.shift();
+            var sorted = freqHistory.slice().sort(function(a, b){ return a - b; });
+            var medianFreq = Math.pow(2, sorted[Math.floor(sorted.length / 2)]);
+            var det = interpret(medianFreq);
+            state.detected = det;
+            state.lastHeardAt = Date.now();
+            showDetected(det);
+          } else {
+            freqHistory = [];
+            if (state.detected && Date.now() - state.lastHeardAt > 1600){
+              resetDisplay();
+            }
+          }
+        }
+
+        function stopMic(){
+          state.micOn = false;
+          if (detectTimer){ clearInterval(detectTimer); detectTimer = null; }
+          if (micSource){ try { micSource.disconnect(); } catch(e){} micSource = null; }
+          if (micStream){ micStream.getTracks().forEach(function(t){ t.stop(); }); micStream = null; }
+          analyser = null;
+          els.micBtn.classList.remove("listening");
+          els.micBtnText.textContent = "Ativar microfone e afinar";
+          els.level.classList.remove("on");
+          els.levelFill.style.width = "0%";
+          resetDisplay();
+        }
+
+        function micFail(message){
+          els.micError.textContent = message;
+          els.micError.classList.add("on");
+          els.micBtnText.textContent = "Tentar ativar o microfone de novo";
+        }
+
+        els.micBtn.addEventListener("click", function(){
+          if (state.micOn){ stopMic(); return; }
+          els.micError.classList.remove("on");
+          var ctx = ensureAudio();
+          if (!ctx || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+            micFail("Este navegador não liberou o microfone aqui dentro. Você ainda pode afinar de ouvido: toque numa corda ao lado para ouvir o tom de referência.");
+            return;
+          }
+          els.micBtnText.textContent = "Pedindo permissão do microfone…";
+          navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+          }).then(function(stream){
+            micStream = stream;
+            micSource = ctx.createMediaStreamSource(stream);
+            analyser = ctx.createAnalyser();
+            analyser.fftSize = 8192;
+            timeBuffer = new Float32Array(analyser.fftSize);
+            micSource.connect(analyser);
+            state.micOn = true;
+            freqHistory = [];
+            els.micBtn.classList.add("listening");
+            els.micBtnText.textContent = "Ouvindo — toque para parar";
+            els.level.classList.add("on");
+            resetDisplay();
+            detectTimer = setInterval(detectionStep, 90);
+          }).catch(function(err){
+            var denied = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
+            micFail(denied
+              ? "A permissão do microfone foi negada. Libere o microfone nas configurações do navegador/app e tente de novo — ou afine de ouvido tocando nas cordas para ouvir o tom de referência."
+              : "Não consegui acessar o microfone (" + (err && err.name ? err.name : "erro desconhecido") + "). Confira se outro app está usando o microfone, ou afine de ouvido com os tons de referência das cordas.");
+          });
+        });
+
+        /* ---------- Início ---------- */
+        renderTuningPills();
+        renderStrings();
+        updateTargetLabel();
+        resetDisplay();
+      })();
+    </script>
+  <script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>
